@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RG Noise Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a0a;
+      color: #fff;
+      font-family: 'Orbitron', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        linear-gradient(transparent 50%, rgba(0, 0, 0, 0.3) 50%),
+        linear-gradient(90deg,
+          rgba(255, 0, 128, 0.03),
+          rgba(0, 255, 255, 0.03),
+          rgba(255, 0, 128, 0.03)
+        );
+      background-size: 100% 4px, 100% 100%;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .grid-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        linear-gradient(to bottom, transparent 0%, #0a0a0a 100%),
+        linear-gradient(to right, rgba(255, 0, 128, 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 0, 128, 0.1) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      perspective: 500px;
+      z-index: -1;
+    }
+
+    .grid-bg::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: -50%;
+      right: -50%;
+      height: 60%;
+      background:
+        linear-gradient(to right, rgba(0, 255, 255, 0.15) 1px, transparent 1px),
+        linear-gradient(to top, rgba(255, 0, 255, 0.15) 1px, transparent 1px);
+      background-size: 60px 60px;
+      transform: rotateX(60deg);
+      transform-origin: bottom;
+    }
+
+    h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 24px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #fff 0%, #ff00ff 50%, #00ffff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 30px rgba(255, 0, 255, 0.8);
+      animation: textGlow 2s ease-in-out infinite alternate;
+      position: relative;
+    }
+
+    @keyframes textGlow {
+      from { filter: drop-shadow(0 0 20px #ff00ff) drop-shadow(0 0 40px #00ffff); }
+      to { filter: drop-shadow(0 0 30px #00ffff) drop-shadow(0 0 60px #ff00ff); }
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: #00ffff;
+      margin-bottom: 40px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px #00ffff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #ff00ff;
+      text-shadow: 0 0 10px #ff00ff;
+    }
+
+    select {
+      background: linear-gradient(180deg, #1a1a2e 0%, #0d0d1a 100%);
+      border: 2px solid #ff00ff;
+      padding: 12px 20px;
+      color: #fff;
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      box-shadow:
+        0 0 10px rgba(255, 0, 255, 0.5),
+        inset 0 0 20px rgba(255, 0, 255, 0.1);
+    }
+
+    select option {
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    select:hover {
+      border-color: #00ffff;
+      box-shadow:
+        0 0 20px rgba(0, 255, 255, 0.8),
+        inset 0 0 30px rgba(0, 255, 255, 0.2);
+    }
+
+    select:focus {
+      outline: none;
+      border-color: #00ffff;
+    }
+
+    button {
+      background: linear-gradient(180deg, #2a0a3a 0%, #1a0520 100%);
+      border: 2px solid #ff00ff;
+      padding: 12px 24px;
+      color: #fff;
+      font-family: 'Orbitron', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 0 15px rgba(255, 0, 255, 0.5),
+        inset 0 0 20px rgba(255, 0, 255, 0.1);
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transition: left 0.5s ease;
+    }
+
+    button:hover::before {
+      left: 100%;
+    }
+
+    button:hover {
+      background: linear-gradient(180deg, #ff00ff 0%, #aa00aa 100%);
+      box-shadow:
+        0 0 30px rgba(255, 0, 255, 0.8),
+        0 0 60px rgba(255, 0, 255, 0.4),
+        inset 0 0 30px rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      border-color: #00ffff;
+      box-shadow:
+        0 0 15px rgba(0, 255, 255, 0.5),
+        inset 0 0 20px rgba(0, 255, 255, 0.1);
+    }
+
+    button.secondary:hover {
+      background: linear-gradient(180deg, #00ffff 0%, #00aaaa 100%);
+      box-shadow:
+        0 0 30px rgba(0, 255, 255, 0.8),
+        0 0 60px rgba(0, 255, 255, 0.4),
+        inset 0 0 30px rgba(255, 255, 255, 0.1);
+    }
+
+    .canvas-container {
+      position: relative;
+      padding: 4px;
+      background: linear-gradient(135deg, #ff00ff, #00ffff, #ff00ff);
+      box-shadow:
+        0 0 40px rgba(255, 0, 255, 0.6),
+        0 0 80px rgba(0, 255, 255, 0.4),
+        inset 0 0 2px rgba(255, 255, 255, 0.8);
+      animation: borderGlow 3s ease-in-out infinite;
+    }
+
+    @keyframes borderGlow {
+      0%, 100% {
+        box-shadow:
+          0 0 40px rgba(255, 0, 255, 0.6),
+          0 0 80px rgba(0, 255, 255, 0.4);
+      }
+      50% {
+        box-shadow:
+          0 0 60px rgba(0, 255, 255, 0.8),
+          0 0 120px rgba(255, 0, 255, 0.6);
+      }
+    }
+
+    .canvas-inner {
+      background: #0a0a0a;
+      padding: 16px;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .info {
+      margin-top: 32px;
+      font-size: 9px;
+      color: #666;
+      text-align: center;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .info span {
+      color: #00ffff;
+      text-shadow: 0 0 10px #00ffff;
+    }
+
+    .chrome-text {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: #ff00ff;
+      text-shadow: 0 0 10px #ff00ff;
+      letter-spacing: 3px;
+      opacity: 0.6;
+    }
+
+    .sun {
+      position: fixed;
+      bottom: -150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 400px;
+      height: 400px;
+      background: linear-gradient(180deg,
+        #ffcc00 0%,
+        #ff6600 30%,
+        #ff0066 60%,
+        #cc0066 80%,
+        transparent 100%
+      );
+      border-radius: 50%;
+      z-index: -1;
+      opacity: 0.4;
+      filter: blur(2px);
+    }
+
+    .sun::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 8px,
+        #0a0a0a 8px,
+        #0a0a0a 12px
+      );
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="sun"></div>
+  <span class="chrome-text">/// SYNTHWAVE ///</span>
+
+  <h1>RG NOISE GEN</h1>
+  <p class="subtitle">Vector Field Texture Generator</p>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="size">Resolution</label>
+      <select id="size">
+        <option value="128">128 × 128</option>
+        <option value="256" selected>256 × 256</option>
+        <option value="512">512 × 512</option>
+      </select>
+    </div>
+    <button id="generate">Generate</button>
+    <button id="dl" class="secondary">Download</button>
+  </div>
+
+  <div class="canvas-container">
+    <div class="canvas-inner">
+      <canvas id="c" width="256" height="256"></canvas>
+    </div>
+  </div>
+
+  <p class="info">R = X displacement · G = Y displacement · <span>Seamless Tiling</span></p>
+
+  <script>
+    let SIZE = 256;
+    const BLUR_PASSES = 4;
+    let SEED = Math.random() * 1e9 | 0;
+
+    const c = document.getElementById('c');
+    const ctx = c.getContext('2d');
+
+    function generateNoise() {
+      SIZE = parseInt(document.getElementById('size').value);
+      SEED = Math.random() * 1e9 | 0;
+
+      c.width = SIZE;
+      c.height = SIZE;
+
+      const rng = (s => () => (s = (s * 1664525 + 1013904223) | 0, ((s >>> 8) & 0xffffff) / 0xffffff))(SEED);
+
+      let r = new Float32Array(SIZE * SIZE), g = new Float32Array(SIZE * SIZE);
+
+      for (let i = 0; i < r.length; i++) { r[i] = rng(); g[i] = rng(); }
+
+      function blur(arr) {
+        const tmp = new Float32Array(arr.length);
+        for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+          let s = 0;
+          for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+            const xx = (x + i + SIZE) & (SIZE - 1), yy = (y + j + SIZE) & (SIZE - 1);
+            s += arr[yy * SIZE + xx];
+          }
+          tmp[y * SIZE + x] = s / 9;
+        }
+        arr.set(tmp);
+      }
+
+      for (let p = 0; p < BLUR_PASSES; p++) { blur(r); blur(g); }
+
+      function remap(arr) {
+        let mn = 1e9, mx = -1e9;
+        for (const v of arr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+        const k = mx !== mn ? 1 / (mx - mn) : 1;
+        for (let i = 0; i < arr.length; i++) arr[i] = (arr[i] - mn) * k;
+      }
+      remap(r); remap(g);
+
+      const img = ctx.createImageData(SIZE, SIZE);
+      for (let i = 0; i < r.length; i++) {
+        img.data[i * 4 + 0] = (r[i] * 255) | 0;
+        img.data[i * 4 + 1] = (g[i] * 255) | 0;
+        img.data[i * 4 + 2] = 128;
+        img.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    generateNoise();
+
+    document.getElementById('generate').onclick = generateNoise;
+
+    document.getElementById('dl').onclick = () => {
+      const trigger = (url) => {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rg_noise_${SIZE}x${SIZE}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+
+      if (c.toBlob) {
+        c.toBlob((blob) => {
+          const url = URL.createObjectURL(blob);
+          trigger(url);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, 'image/png');
+      } else {
+        const url = c.toDataURL('image/png');
+        trigger(url);
+      }
+    };
+  </script>
+</body>
+</html>
